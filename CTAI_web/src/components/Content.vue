@@ -249,7 +249,7 @@
               </el-table>
             </el-tab-pane>
             <el-tab-pane
-              label="面积对比"
+              label="面积测量"
               name="second"
               style="width: 750px; height: 390px"
             >
@@ -289,7 +289,7 @@
               ></div>
             </el-tab-pane>
             <el-tab-pane
-              label="周长对比"
+              label="周长测量"
               name="third"
               style="width: 750px; height: 390px"
             >
@@ -416,38 +416,45 @@ export default {
     },
     // 点击切换
     handleClick(tab, event) {
-      if (tab.name == "second") {
+            if (tab.name == "second") {
         this.drawChart();
         var myChart_area = this.$echarts.init(document.getElementById("area"));
-        // myChart_area.clear();
         myChart_area.setOption({
           xAxis: {
             type: "category",
-            data: ["1", "2", "3", "4", "5", "6", "7", "8"],
+            data: ["当前测量值"],
           },
           yAxis: {
             type: "value",
-            name: "面积",
-          },
-          areaStyle: {},
-          legend: {
-            data: [""],
+            name: "面积 (px²)",
+            max: 7000,
           },
           series: [
             {
-              // 根据名字对应到相应的系列
               name: "面积",
-              type: "line",
-              data: [
-                1300,
-                1290,
-                1272,
-                1123.5,
-                1123,
-                1092,
-                1086,
-                this.area_picture_data,
-              ],
+              type: "bar",
+              barWidth: 60,
+              data: [this.area_picture_data],
+              label: { show: true, position: "top" },
+              itemStyle: { color: "#5470c6" },
+              markLine: {
+                symbol: "none",
+                lineStyle: { type: "dashed" },
+                data: [
+                  {
+                    yAxis: 3000,
+                    name: "参考下限",
+                    label: { formatter: "参考下限 3000" },
+                    lineStyle: { color: "#91cc75" },
+                  },
+                  {
+                    yAxis: 5000,
+                    name: "参考上限",
+                    label: { formatter: "参考上限 5000" },
+                    lineStyle: { color: "#ee6666" },
+                  },
+                ],
+              },
             },
           ],
         });
@@ -459,28 +466,39 @@ export default {
         myChart_perimeter.setOption({
           xAxis: {
             type: "category",
-            data: ["1", "2", "3", "4", "5", "6", "7", "8"],
+            data: ["当前测量值"],
           },
           yAxis: {
             type: "value",
-            name: "周长",
+            name: "周长 (px)",
+            max: 400,
           },
-          areaStyle: {},
           series: [
             {
-              // 根据名字对应到相应的系列
               name: "周长",
-              type: "line",
-              data: [
-                250,
-                243,
-                227,
-                201,
-                197,
-                170,
-                159,
-                this.perimeter_picture_data,
-              ],
+              type: "bar",
+              barWidth: 60,
+              data: [this.perimeter_picture_data],
+              label: { show: true, position: "top" },
+              itemStyle: { color: "#5470c6" },
+              markLine: {
+                symbol: "none",
+                lineStyle: { type: "dashed" },
+                data: [
+                  {
+                    yAxis: 200,
+                    name: "参考下限",
+                    label: { formatter: "参考下限 200" },
+                    lineStyle: { color: "#91cc75" },
+                  },
+                  {
+                    yAxis: 260,
+                    name: "参考上限",
+                    label: { formatter: "参考上限 260" },
+                    lineStyle: { color: "#ee6666" },
+                  },
+                ],
+              },
             },
           ],
         });
@@ -564,63 +582,81 @@ export default {
           this.area_picture_data = parseInt(
             response.data.image_info["area"][1]
           );
-          myChart_area.setOption({
+                    myChart_area.setOption({
             xAxis: {
               type: "category",
-              data: ["1", "2", "3", "4", "5", "6", "7", "8"],
+              data: ["当前测量值"],
             },
             yAxis: {
               type: "value",
-              name: "面积",
-            },
-            areaStyle: {},
-            legend: {
-              data: [""],
+              name: "面积 (px²)",
+              max: 7000,
             },
             series: [
               {
-                // 根据名字对应到相应的系列
                 name: "面积",
-                type: "line",
-                data: [
-                  1300,
-                  1290,
-                  1272,
-                  1123.5,
-                  1123,
-                  1092,
-                  1086,
-                  response.data.image_info["area"][1],
-                ],
+                type: "bar",
+                barWidth: 60,
+                data: [response.data.image_info["area"][1]],
+                label: { show: true, position: "top" },
+                itemStyle: { color: "#5470c6" },
+                markLine: {
+                  symbol: "none",
+                  lineStyle: { type: "dashed" },
+                  data: [
+                    {
+                      yAxis: 3000,
+                      name: "参考下限",
+                      label: { formatter: "参考下限 3000" },
+                      lineStyle: { color: "#91cc75" },
+                    },
+                    {
+                      yAxis: 5000,
+                      name: "参考上限",
+                      label: { formatter: "参考上限 5000" },
+                      lineStyle: { color: "#ee6666" },
+                    },
+                  ],
+                },
               },
             ],
           });
-
           myChart_perimeter.setOption({
             xAxis: {
               type: "category",
-              data: ["1", "2", "3", "4", "5", "6", "7", "8"],
+              data: ["当前测量值"],
             },
             yAxis: {
               type: "value",
-              name: "周长",
+              name: "周长 (px)",
+              max: 400,
             },
-            areaStyle: {},
             series: [
               {
-                // 根据名字对应到相应的系列
                 name: "周长",
-                type: "line",
-                data: [
-                  250,
-                  243,
-                  227,
-                  201,
-                  197,
-                  170,
-                  159,
-                  response.data.image_info["perimeter"],
-                ],
+                type: "bar",
+                barWidth: 60,
+                data: [response.data.image_info["perimeter"][1]],
+                label: { show: true, position: "top" },
+                itemStyle: { color: "#5470c6" },
+                markLine: {
+                  symbol: "none",
+                  lineStyle: { type: "dashed" },
+                  data: [
+                    {
+                      yAxis: 200,
+                      name: "参考下限",
+                      label: { formatter: "参考下限 200" },
+                      lineStyle: { color: "#91cc75" },
+                    },
+                    {
+                      yAxis: 260,
+                      name: "参考上限",
+                      label: { formatter: "参考上限 260" },
+                      lineStyle: { color: "#ee6666" },
+                    },
+                  ],
+                },
               },
             ],
           });
@@ -661,7 +697,7 @@ export default {
         this.percentage = 99;
       }
     },
-    drawChart() {
+       drawChart() {
       // 基于准备好的dom，初始化echarts实例
       let myChart_area = this.$echarts.init(document.getElementById("area"));
       let myChart_perimeter = this.$echarts.init(
@@ -670,17 +706,13 @@ export default {
       // 指定图表的配置项和数据
       myChart_area.setOption({
         title: {
-          text: "眼疾面积变化",
-          subtext: "Tumor Area Change",
+          text: "视盘面积测量",
+          subtext: "Optic Disc Area Measurement",
           left: "center",
-        },
-        legend: {
-          data: [""],
         },
         tooltip: {},
 
         grid: {
-          //显示数据的图表位于当前canvas的坐标轴
           x: 50,
           y: 55,
           x2: 50,
@@ -691,20 +723,15 @@ export default {
         toolbox: {
           show: true,
           feature: {
-            dataZoom: {
-              yAxisIndex: "none",
-            },
             dataView: { readOnly: false },
-            magicType: { type: ["line", "bar"] },
             restore: {},
             saveAsImage: {},
           },
         },
         xAxis: {
           type: "category",
-          boundaryGap: false,
-          data: ["1", "2", "3", "4", "5", "6", "7", "8"],
-          name: "治疗时间（周）",
+          data: ["当前测量值"],
+          name: "测量项",
           nameLocation: "middle",
           nameTextStyle: {
             padding: 14,
@@ -713,34 +740,31 @@ export default {
         },
         yAxis: {
           type: "value",
-          name: "眼疾面积",
+          name: "面积 (px²)",
           nameTextStyle: {
             padding: 4,
             fontSize: 14,
           },
-          max: 1800,
+          max: 7000,
         },
         series: [
           {
             name: "面积",
             type: "bar",
+            barWidth: 60,
             data: [],
           },
         ],
       });
       myChart_perimeter.setOption({
         title: {
-          text: "眼疾周长变化",
-          subtext: "Tumor Circumference Change",
+          text: "视盘周长测量",
+          subtext: "Optic Disc Perimeter Measurement",
           left: "center",
-        },
-        legend: {
-          data: [""],
         },
         tooltip: {},
 
         grid: {
-          //显示数据的图表位于当前canvas的坐标轴
           x: 50,
           y: 55,
           x2: 50,
@@ -751,20 +775,15 @@ export default {
         toolbox: {
           show: true,
           feature: {
-            dataZoom: {
-              yAxisIndex: "none",
-            },
             dataView: { readOnly: false },
-            magicType: { type: ["line", "bar"] },
             restore: {},
             saveAsImage: {},
           },
         },
         xAxis: {
           type: "category",
-          boundaryGap: false,
-          data: ["1", "2", "3", "4", "5", "6", "7", "8"],
-          name: "治疗时间（周）",
+          data: ["当前测量值"],
+          name: "测量项",
           nameLocation: "middle",
           nameTextStyle: {
             padding: 14,
@@ -773,7 +792,7 @@ export default {
         },
         yAxis: {
           type: "value",
-          name: "眼疾周长",
+          name: "周长 (px)",
           nameTextStyle: {
             padding: 4,
             fontSize: 14,
@@ -784,6 +803,7 @@ export default {
           {
             name: "周长",
             type: "bar",
+            barWidth: 60,
             data: [],
           },
         ],

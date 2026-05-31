@@ -1,5 +1,5 @@
 import inspect
-from random import random
+import os
 
 import cv2
 import numpy as np
@@ -26,10 +26,11 @@ features_list = ['area', 'perimeter', 'focus_x', 'focus_y', 'ellipse', 'mean', '
 def get_variable_name(variable):
     callers_local_vars = inspect.currentframe().f_back.f_locals.items()
     return [var_name for var_name, var_val in callers_local_vars if var_val is variable]
-
-
 def glcm(img_gray, ngrad=16, ngray=16):
     '''Gray Level-Gradient Co-occurrence Matrix,取归一化后的灰度值、梯度值分别为16、16'''
+    # 兼容传入的是 BGR 三通道图：先转灰度，避免 height,width=img.shape 解包失败
+    if img_gray.ndim == 3:
+        img_gray = cv2.cvtColor(img_gray, cv2.COLOR_BGR2GRAY)
     # 利用sobel算子分别计算x-y方向上的梯度值
     gsx = cv2.Sobel(img_gray, cv2.CV_64F, 1, 0, ksize=3)
     gsy = cv2.Sobel(img_gray, cv2.CV_64F, 0, 1, ksize=3)
@@ -173,17 +174,73 @@ def get_feature(image, mask):
     return c_features
 
 
-def main(pid):
-    global w
+def _fill_gray_features(image_path, mask_path):
+    """独立计算灰度直方图相关特征（mean / std / piandu / fengdu）。
 
-    person_id = pid
+    原版 get_gray_feature() 依赖全局变量且被注释禁用，导致这 4 项特征始终缺失。
+    这里改为纯函数实现，直接基于图像和分割 mask 计算。
+    """
+    img = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
+    mask = cv2.imread(mask_path, cv2.IMREAD_GRAYSCALE)
+    if img is None or mask is None:
+        return
+    pixels = img[mask > 0]
+    if pixels.size == 0:
+        return
+    c_features['mean'].append(float(np.mean(pixels)))
+    c_features['std'].append(float(np.std(pixels)))
+    s = pd.Series(pixels.astype(np.float64))
+    c_features['piandu'].append(float(s.skew()))
+    c_features['fengdu'].append(float(s.kurt()))
+
+
+def main(pid):
+    """根据分割 mask 计算 24 项真实特征。
+
+    原版仅返回 random() 占位数据，本版本接入已有的 get_feature() 几何/纹理算法，
+    并补全灰度直方图特征（mean / std / piandu / fengdu）。
+    """
+    global w
     global c_features
+
+    # 1) 初始化：仅放中文标签，真实数值由后续算法填充
     c_features = {}
     for i in range(len(features_list)):
-        c_features[features_list[i]] = [column_all_c[i], np.round(random(), 3)]
+        c_features[features_list[i]] = [column_all_c[i]]
+
+    # 2) 根据 pid 推导图像与 mask 路径
+    image_path = os.path.join('./tmp/ct', f'{pid}.png')
+    mask_path = os.path.join('./tmp/mask', f'{pid}_mask.png')
+
+    # 3) 几何特征（focus_x/y, ellipse, area, perimeter）+ GLCM 纹理特征（15 项）
+    try:
+        get_feature(image_path, mask_path)
+    except Exception as e:
+        print(f'[get_feature error] {e}')
+
+    # 4) 灰度直方图特征（mean / std / piandu / fengdu）
+    try:
+        _fill_gray_features(image_path, mask_path)
+    except Exception as e:
+        print(f'[gray feature error] {e}')
+
+    # 5) 兜底：未被任何算法填充的特征统一补 0，保证前端不会取到 undefined
+    for key in features_list:
+        if len(c_features[key]) < 2:
+            c_features[key].append(0)
+
+    # 6) 数值规范化：统一保留 4 位小数，避免出现 NaN / Infinity
+    for key in features_list:
+        try:
+            v = float(c_features[key][1])
+            if not np.isfinite(v):
+                v = 0.0
+            c_features[key][1] = round(v, 4)
+        except Exception:
+            c_features[key][1] = 0
 
     return c_features
 
 
 if __name__ == '__main__':
-    main()
+    main('test')

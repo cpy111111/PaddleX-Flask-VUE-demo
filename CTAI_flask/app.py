@@ -3,6 +3,8 @@ import logging as rel_log
 import os
 import shutil
 from datetime import timedelta
+
+import cv2
 from paddlex import deploy
 from flask import *
 
@@ -10,7 +12,7 @@ import core.main
 
 UPLOAD_FOLDER = r'./uploads'
 
-ALLOWED_EXTENSIONS = set(['png'])
+ALLOWED_EXTENSIONS = set(['png', 'jpg', 'jpeg', 'bmp'])
 app = Flask(__name__)
 app.secret_key = 'secret!'
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
@@ -46,10 +48,23 @@ def upload_file():
     file = request.files['file']
     print(datetime.datetime.now(), file.filename)
     if file and allowed_file(file.filename):
-        src_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
-        file.save(src_path)
-        shutil.copy(src_path, './tmp/ct')
-        image_path = os.path.join('./tmp/ct', file.filename)
+        # 统一把任意上传格式转换为 png 走后续流程
+        # 否则 process.py / get_feature.py 内部硬编码读 .png 会失败
+        base_name = os.path.splitext(file.filename)[0]
+        png_filename = base_name + '.png'
+
+        tmp_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
+        file.save(tmp_path)
+
+        src_path = os.path.join(app.config['UPLOAD_FOLDER'], png_filename)
+        image_path = os.path.join('./tmp/ct', png_filename)
+        img = cv2.imread(tmp_path)
+        if img is None:
+            print(f'[upload] 无法读取上传文件: {tmp_path}')
+            return jsonify({'status': 0, 'msg': 'unreadable image'})
+        cv2.imwrite(src_path, img)
+        cv2.imwrite(image_path, img)
+
         print(src_path, image_path)
         pid, image_info = core.main.c_main(image_path, current_app.model)
         return jsonify({'status': 1,
@@ -58,7 +73,8 @@ def upload_file():
                         'image_info': image_info
                         })
 
-    return jsonify({'status': 0})
+    print(f'[upload] 不支持的扩展名: {file.filename}')
+    return jsonify({'status': 0, 'msg': 'invalid extension'})
 
 
 @app.route("/download", methods=['GET'])
@@ -87,5 +103,5 @@ if __name__ == '__main__':
             os.makedirs(ff)
     with app.app_context():
         current_app.model = deploy.Predictor(
-            './core/net/inference_model', use_gpu=True)
-    app.run(host='127.0.0.1', port=5003, debug=True)
+            './core/net/inference_model', use_gpu=False)
+    app.run(host='0.0.0.0', port=5003, threaded=True, debug=True)
